@@ -1,68 +1,59 @@
 import asyncio
 import hashlib
-import os
+import json
 import sys
-import time
 import traceback
 import urllib.request
-import json
+from urllib.error import HTTPError, URLError
 
-GITHUB_REPO = os.getenv("GITHUB_REPO", "Itzcriminal83/V2")
-GITHUB_TOKEN = os.getenv("GH_AUTOFIX_TOKEN", "")
+import config
 
-# Ek hi error ko baar-baar report karne se rokne ke liye (15 min cooldown)
-_REPORTED_HASHES: dict[str, float] = {}
-COOLDOWN_SECONDS = 900
+_reported_hashes = set()
 
 
-def _should_report(error_signature: str) -> bool:
-    now = time.time()
-    last_time = _REPORTED_HASHES.get(error_signature, 0)
-    if now - last_time < COOLDOWN_SECONDS:
-        return False
-    _REPORTED_HASHES[error_signature] = now
-    return True
+def _get_repo_slug():
+    repo = getattr(config, "UPSTREAM_REPO", "") or ""
+    repo = repo.strip().rstrip("/")
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+    if "github.com/" in repo:
+        return repo.split("github.com/")[-1]
+    return repo
 
 
-def report_crash_to_github(exc_type, exc_value, exc_tb, context: str = "Unhandled Crash") -> None:
-    """Synchronous GitHub Issue creator (crash ke waqt event loop band hone par bhi kaam karta hai)."""
-    if not GITHUB_TOKEN:
+def report_crash_to_github(exc_type, exc_value, exc_tb, context="Runtime Crash"):
+    token = getattr(config, "GIT_TOKEN", None)
+    repo_slug = _get_repo_slug()
+    if not token or not repo_slug:
         return
 
-    # KeyboardInterrupt ya normal exit ko ignore karein
-    if issubclass(exc_type, (KeyboardInterrupt, SystemExit)):
+    tb_text = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
+    # Duplicate issues rokne ke liye error hash check
+    err_hash = hashlib.md5(f"{exc_type}:{exc_value}:{context}".encode()).hexdigest()
+    if err_hash in _reported_hashes:
         return
+    _reported_hashes.add(err_hash)
 
-    tb_lines = traceback.format_exception(exc_type, exc_value, exc_tb)
-    full_traceback = "".join(tb_lines)
-
-    # Duplicate error spam rokne ke liye unique hash banayein
-    sig = hashlib.sha256(f"{exc_type.__name__}:{exc_value}".encode()).hexdigest()[:12]
-    if not _should_report(sig):
-        return
-
-    short_msg = str(exc_value).splitlines()[0][:80] if str(exc_value) else "Unknown Error"
-    title = f"[AUTO-CRASH] {exc_type.__name__}: {short_msg}"
+    title = f"[AUTO-CRASH] {context}: {exc_type.__name__}"
+    if len(title) > 120:
+        title = title[:117] + "..."
 
     body = (
-        f"### Crash Context\n"
-        f"- **Context:** `{context}`\n"
-        f"- **Error Signature:** `{sig}`\n\n"
-        f"### Full Python Traceback\n"
-        f"```python\n{full_traceback[-3500:]}\n```\n"
+        f"### Context\n{context}\n\n"
+        f"### Exception\n`{exc_type.__name__}: {exc_value}`\n\n"
+        f"### Traceback\n```python\n{tb_text[-3500:]}\n```"
     )
 
-    url = f"https://api.github.com/repos/{GITHUB_REPO}/issues"
-    payload = json.dumps({"title": title, "body": body, "labels": ["auto-crash"]}).encode("utf-8")
-
+    url = f"https://api.github.com/repos/{repo_slug}/issues"
+    payload = json.dumps({"title": title, "body": body}).encode("utf-8")
     req = urllib.request.Request(
         url,
         data=payload,
         headers={
-            "Authorization": f"Bearer {GITHUB_TOKEN}",
+            "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",
             "Content-Type": "application/json",
-            "User-Agent": "AnonyMusic-Crash-Reporter",
+            "User-Agent": "AnonyMusic-AutoFix-Reporter",
         },
         method="POST",
     )
@@ -70,33 +61,42 @@ def report_crash_to_github(exc_type, exc_value, exc_tb, context: str = "Unhandle
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             if resp.status == 201:
-                print(f"[AUTO-FIX] GitHub issue created successfully: {title}")
-    except Exception as api_err:
-        print(f"[AUTO-FIX] Failed to create GitHub issue: {api_err}")
+                print(f"[AutoFix] GitHub issue created for: {title}")
+    except (HTTPError, URLError, Exception) as e:
+        print(f"[AutoFix] Failed to report crash: {e}")
 
 
-def install_global_error_handlers() -> None:
-    """Main startup file mein call karein taaki har crash automatically report ho."""
-
-    # 1. Normal Python uncaught exceptions ke liye
-    def _sys_hook(exc_type, exc_value, exc_tb):
-        report_crash_to_github(exc_type, exc_value, exc_tb, context="Main Process Crash")
+def install_global_error_handlers():
+    # Normal uncaught Python exceptions ke liye
+    def _handle_exception(exc_type, exc_value, exc_tb):
+        if issubclass(exc_type, KeyboardInterrupt):
+            sys.__excepthook__(exc_type, exc_value, exc_tb)
+            return
+        report_crash_to_github(exc_type, exc_value, exc_tb, context="Uncaught Exception")
         sys.__excepthook__(exc_type, exc_value, exc_tb)
 
-    sys.excepthook = _sys_hook
+    sys.excepthook = _handle_exception
 
-    # 2. Asyncio / Pyrogram background tasks ke uncaught errors ke liye
+    # Asyncio / Pyrogram background task errors ke liye
     try:
-        loop = asyncio.get_running_loop()
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        return
 
-        def _asyncio_hook(loop, context):
-            exc = context.get("exception")
-            if exc:
-                report_crash_to_github(
-                    type(exc), exc, exc.__traceback__, context=f"Asyncio Task: {context.get('message', '')}"
-                )
+    default_handler = loop.get_exception_handler()
+
+    def _handle_async_exception(loop, context):
+        exc = context.get("exception")
+        if exc is not None:
+            report_crash_to_github(
+                type(exc),
+                exc,
+                exc.__traceback__,
+                context=f"Asyncio Error: {context.get('message', '')}",
+            )
+        if default_handler:
+            default_handler(loop, context)
+        else:
             loop.default_exception_handler(context)
 
-        loop.set_exception_handler(_asyncio_hook)
-    except RuntimeError:
-        pass
+    loop.set_exception_handler(_handle_async_exception)
