@@ -10,6 +10,21 @@ import config
 
 _reported_hashes = set()
 
+# Transient Pyrogram / asyncio network-reconnect noise to ignore
+_IGNORED_SUBSTRINGS = (
+    "'NoneType' object has no attribute 'read'",
+    "read() called while another coroutine",
+    "socket.send()",
+    "Request timed out",
+    "ConnectionResetError",
+    "BrokenPipeError",
+)
+
+
+def _is_ignored_error(exc, context_msg=""):
+    exc_text = f"{type(exc).__name__}: {exc} | {context_msg}" if exc else context_msg
+    return any(pattern in exc_text for pattern in _IGNORED_SUBSTRINGS)
+
 
 def _get_repo_slug():
     repo = getattr(config, "UPSTREAM_REPO", "") or ""
@@ -22,6 +37,9 @@ def _get_repo_slug():
 
 
 def report_crash_to_github(exc_type, exc_value, exc_tb, context="Runtime Crash"):
+    if _is_ignored_error(exc_value, context):
+        return
+
     token = getattr(config, "GIT_TOKEN", None)
     repo_slug = _get_repo_slug()
     if not token or not repo_slug:
@@ -87,12 +105,18 @@ def install_global_error_handlers():
 
     def _handle_async_exception(loop, context):
         exc = context.get("exception")
+        message = context.get("message", "")
+
+        # Ignore noisy Pyrogram TCP/socket reconnect tracebacks completely
+        if _is_ignored_error(exc, message):
+            return
+
         if exc is not None:
             report_crash_to_github(
                 type(exc),
                 exc,
                 exc.__traceback__,
-                context=f"Asyncio Error: {context.get('message', '')}",
+                context=f"Asyncio Error: {message}",
             )
         if default_handler:
             default_handler(loop, context)
