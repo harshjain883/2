@@ -1,3 +1,4 @@
+import inspect
 import math
 
 from pyrogram.types import InlineKeyboardButton
@@ -6,29 +7,46 @@ import config
 from AnonyMusic.utils.database import is_autoplay_on
 from AnonyMusic.utils.formatters import time_to_seconds
 
+_BTN_SUPPORTS_STYLE = "style" in inspect.signature(InlineKeyboardButton.__init__).parameters
+
+
+def _btn(text, callback_data=None, url=None, style=None):
+    kwargs = {"text": text}
+    if callback_data is not None:
+        kwargs["callback_data"] = callback_data
+    if url is not None:
+        kwargs["url"] = url
+    if style and _BTN_SUPPORTS_STYLE:
+        kwargs["style"] = style
+    return InlineKeyboardButton(**kwargs)
+
 
 def autoplay_slider_btn(chat_id, is_on=True):
     if is_on:
-        return InlineKeyboardButton(
+        return _btn(
             text="ᴀᴜᴛᴏᴘʟᴀʏ ━━━● ᴏɴ",
             callback_data=f"stream_ap_toggle|{chat_id}",
+            style="success",
         )
-    return InlineKeyboardButton(
+    return _btn(
         text="ᴀᴜᴛᴏᴘʟᴀʏ ●━━━ ᴏғғ",
         callback_data=f"stream_ap_toggle|{chat_id}",
+        style="danger",
     )
 
 
 def queue_markup(videoid, chat_id):
     buttons = [
         [
-            InlineKeyboardButton(
+            _btn(
                 text="ᴘʟᴀʏɴᴏᴡ",
                 callback_data=f"ForcePlayNow {videoid}|{chat_id}",
+                style="success",
             ),
-            InlineKeyboardButton(
+            _btn(
                 text=" ᴄʟᴏsᴇ ",
                 callback_data="close",
+                style="danger",
             ),
         ],
     ]
@@ -40,23 +58,27 @@ async def track_markup(videoid, user_id, chat_id, channel, fplay):
     autoplay_text = "Autoplay: ON ✅" if is_on else "Autoplay: OFF ❌"
     buttons = [
         [
-            InlineKeyboardButton(
+            _btn(
                 text="ᴀᴜᴅɪᴏ",
                 callback_data=f"MusicStream {videoid}|{user_id}|a|{channel}|{fplay}",
+                style="success",
             ),
-            InlineKeyboardButton(
+            _btn(
                 text="ᴠɪᴅᴇᴏ",
                 callback_data=f"MusicStream {videoid}|{user_id}|v|{channel}|{fplay}",
+                style="primary",
             ),
         ],
         [
-            InlineKeyboardButton(
+            _btn(
                 text=autoplay_text,
                 callback_data=f"toggle_autoplay_menu|{videoid}",
+                style="success" if is_on else "danger",
             ),
-            InlineKeyboardButton(
+            _btn(
                 text="✯ ᴄʟᴏsᴇ ✯",
                 callback_data=f"forceclose {videoid}|{user_id}",
+                style="danger",
             ),
         ],
     ]
@@ -91,17 +113,17 @@ def stream_markup_timer(videoid, chat_id, played, dur, autoplay_status=True):
 
     buttons = [
         [
-            InlineKeyboardButton(
+            _btn(
                 text=f"{played} {bar} {dur}",
                 callback_data="GetTimer",
             )
         ],
         [
-            InlineKeyboardButton(text="▷", callback_data=f"ADMIN Resume|{chat_id}"),
-            InlineKeyboardButton(text="II", callback_data=f"ADMIN Pause|{chat_id}"),
-            InlineKeyboardButton(text="↻", callback_data=f"ADMIN Replay|{chat_id}"),
-            InlineKeyboardButton(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}"),
-            InlineKeyboardButton(text="▢", callback_data=f"ADMIN Stop|{chat_id}"),
+            _btn(text="▷", callback_data=f"ADMIN Resume|{chat_id}", style="success"),
+            _btn(text="II", callback_data=f"ADMIN Pause|{chat_id}", style="primary"),
+            _btn(text="↻", callback_data=f"ADMIN Replay|{chat_id}", style="primary"),
+            _btn(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}", style="primary"),
+            _btn(text="▢", callback_data=f"ADMIN Stop|{chat_id}", style="danger"),
         ],
         [
             autoplay_slider_btn(chat_id, autoplay_status),
@@ -113,11 +135,11 @@ def stream_markup_timer(videoid, chat_id, played, dur, autoplay_status=True):
 def stream_markup(videoid, chat_id, autoplay_status=True):
     buttons = [
         [
-            InlineKeyboardButton(text="▷", callback_data=f"ADMIN Resume|{chat_id}"),
-            InlineKeyboardButton(text="II", callback_data=f"ADMIN Pause|{chat_id}"),
-            InlineKeyboardButton(text="↻", callback_data=f"ADMIN Replay|{chat_id}"),
-            InlineKeyboardButton(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}"),
-            InlineKeyboardButton(text="▢", callback_data=f"ADMIN Stop|{chat_id}"),
+            _btn(text="▷", callback_data=f"ADMIN Resume|{chat_id}", style="success"),
+            _btn(text="II", callback_data=f"ADMIN Pause|{chat_id}", style="primary"),
+            _btn(text="↻", callback_data=f"ADMIN Replay|{chat_id}", style="primary"),
+            _btn(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}", style="primary"),
+            _btn(text="▢", callback_data=f"ADMIN Stop|{chat_id}", style="danger"),
         ],
         [
             autoplay_slider_btn(chat_id, autoplay_status),
@@ -153,17 +175,17 @@ def telegram_markup_timer(chat_id, played, dur):
         bar = "—————————◉"
     buttons = [
         [
-            InlineKeyboardButton(
+            _btn(
                 text=f"{played} {bar} {dur}",
                 callback_data="GetTimer",
             )
         ],
         [
-            InlineKeyboardButton(text="▷", callback_data=f"ADMIN Resume|{chat_id}"),
-            InlineKeyboardButton(text="II", callback_data=f"ADMIN Pause|{chat_id}"),
-            InlineKeyboardButton(text="↻", callback_data=f"ADMIN Replay|{chat_id}"),
-            InlineKeyboardButton(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}"),
-            InlineKeyboardButton(text="▢", callback_data=f"ADMIN Stop|{chat_id}"),
+            _btn(text="▷", callback_data=f"ADMIN Resume|{chat_id}", style="success"),
+            _btn(text="II", callback_data=f"ADMIN Pause|{chat_id}", style="primary"),
+            _btn(text="↻", callback_data=f"ADMIN Replay|{chat_id}", style="primary"),
+            _btn(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}", style="primary"),
+            _btn(text="▢", callback_data=f"ADMIN Stop|{chat_id}", style="danger"),
         ],
     ]
     return buttons
@@ -172,11 +194,11 @@ def telegram_markup_timer(chat_id, played, dur):
 def telegram_markup(chat_id):
     buttons = [
         [
-            InlineKeyboardButton(text="▷", callback_data=f"ADMIN Resume|{chat_id}"),
-            InlineKeyboardButton(text="II", callback_data=f"ADMIN Pause|{chat_id}"),
-            InlineKeyboardButton(text="↻", callback_data=f"ADMIN Replay|{chat_id}"),
-            InlineKeyboardButton(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}"),
-            InlineKeyboardButton(text="▢", callback_data=f"ADMIN Stop|{chat_id}"),
+            _btn(text="▷", callback_data=f"ADMIN Resume|{chat_id}", style="success"),
+            _btn(text="II", callback_data=f"ADMIN Pause|{chat_id}", style="primary"),
+            _btn(text="↻", callback_data=f"ADMIN Replay|{chat_id}", style="primary"),
+            _btn(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}", style="primary"),
+            _btn(text="▢", callback_data=f"ADMIN Stop|{chat_id}", style="danger"),
         ],
     ]
     return buttons
@@ -185,19 +207,22 @@ def telegram_markup(chat_id):
 def playlist_markup(videoid, user_id, ptype, channel, fplay):
     buttons = [
         [
-            InlineKeyboardButton(
+            _btn(
                 text="ᴀᴜᴅɪᴏ",
                 callback_data=f"AnonyPlaylists {videoid}|{user_id}|{ptype}|a|{channel}|{fplay}",
+                style="success",
             ),
-            InlineKeyboardButton(
+            _btn(
                 text="ᴠɪᴅᴇᴏ",
                 callback_data=f"AnonyPlaylists {videoid}|{user_id}|{ptype}|v|{channel}|{fplay}",
+                style="primary",
             ),
         ],
         [
-            InlineKeyboardButton(
+            _btn(
                 text="✯ ᴄʟᴏsᴇ ✯",
                 callback_data=f"forceclose {videoid}|{user_id}",
+                style="danger",
             ),
         ],
     ]
@@ -207,13 +232,15 @@ def playlist_markup(videoid, user_id, ptype, channel, fplay):
 def livestream_markup(videoid, user_id, mode, channel, fplay):
     buttons = [
         [
-            InlineKeyboardButton(
+            _btn(
                 text="ʟɪᴠᴇ sᴛʀᴇᴀᴍ",
                 callback_data=f"LiveStream {videoid}|{user_id}|{mode}|{channel}|{fplay}",
+                style="success",
             ),
-            InlineKeyboardButton(
+            _btn(
                 text="✯ ᴄʟᴏsᴇ ✯",
                 callback_data=f"forceclose {videoid}|{user_id}",
+                style="danger",
             ),
         ],
     ]
@@ -224,27 +251,32 @@ def slider_markup(videoid, user_id, query, query_type, channel, fplay):
     query = query[:20]
     buttons = [
         [
-            InlineKeyboardButton(
+            _btn(
                 text="ᴀᴜᴅɪᴏ",
                 callback_data=f"MusicStream {videoid}|{user_id}|a|{channel}|{fplay}",
+                style="success",
             ),
-            InlineKeyboardButton(
+            _btn(
                 text="ᴠɪᴅᴇᴏ",
                 callback_data=f"MusicStream {videoid}|{user_id}|v|{channel}|{fplay}",
+                style="primary",
             ),
         ],
         [
-            InlineKeyboardButton(
+            _btn(
                 text="◁",
                 callback_data=f"slider B|{query_type}|{query}|{user_id}|{channel}|{fplay}",
+                style="primary",
             ),
-            InlineKeyboardButton(
+            _btn(
                 text="✯ ᴄʟᴏsᴇ ✯",
                 callback_data=f"forceclose {query}|{user_id}",
+                style="danger",
             ),
-            InlineKeyboardButton(
+            _btn(
                 text="▷",
                 callback_data=f"slider F|{query_type}|{query}|{user_id}|{channel}|{fplay}",
+                style="primary",
             ),
         ],
     ]
@@ -254,11 +286,12 @@ def slider_markup(videoid, user_id, query, query_type, channel, fplay):
 def botplaylist_markup():
     buttons = [
         [
-            InlineKeyboardButton(
+            _btn(
                 text="sᴜᴘᴘᴏʀᴛ 🥀",
                 url=config.SUPPORT_CHAT,
+                style="primary",
             ),
-            InlineKeyboardButton(text="✯ ᴄʟᴏsᴇ ✯", callback_data="close"),
+            _btn(text="✯ ᴄʟᴏsᴇ ✯", callback_data="close", style="danger"),
         ],
     ]
     return buttons
