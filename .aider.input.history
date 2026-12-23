@@ -1,0 +1,44 @@
+
+# 2026-12-23 15:56:48.929887
++Fix this crash in the repository with minimal safe changes. Do not touch config.py or .env files. Error: [AUTO-CRASH] Asyncio Error: Task exception was never retrieved: AttributeError - ### Context
++Asyncio Error: Task exception was never retrieved
++
++### Exception
++`AttributeError: 'NoneType' object has no attribute 'read'`
++
++### Traceback
++```python
++Traceback (most recent call last):
++  File "/usr/local/lib/python3.10/site-packages/pyrogram/session/session.py", line 308, in recv_worker
++    packet = await self.connection.recv()
++  File "/usr/local/lib/python3.10/site-packages/pyrogram/connection/connection.py", line 81, in recv
++    return await self.protocol.recv()
++  File "/usr/local/lib/python3.10/site-packages/pyrogram/connection/transport/tcp/tcp_abridged.py", line 46, in recv
++    length = await super().recv(1)
++  File "/usr/local/lib/python3.10/site-packages/pyrogram/connection/transport/tcp/tcp.py", line 155, in recv
++    self.reader.read(length - len(data)),
++AttributeError: 'NoneType' object has no attribute 'read'
++
++```
+
+# 2026-12-23 15:56:48.929960
++Fix this crash in the repository with minimal safe changes. Do not touch config.py or .env files. Error: [AUTO-CRASH] Asyncio Error: Task exception was never retrieved: AttributeError - ### Context
++Asyncio Error: Task exception was never retrieved
++
++### Exception
++`AttributeError: 'NoneType' object has no attribute 'read'`
++
++### Traceback
++```python
++Traceback (most recent call last):
++  File "/usr/local/lib/python3.10/site-packages/pyrogram/session/session.py", line 308, in recv_worker
++    packet = await self.connection.recv()
++  File "/usr/local/lib/python3.10/site-packages/pyrogram/connection/connection.py", line 81, in recv
++    return await self.protocol.recv()
++  File "/usr/local/lib/python3.10/site-packages/pyrogram/connection/transport/tcp/tcp_abridged.py", line 46, in recv
++    length = await super().recv(1)
++  File "/usr/local/lib/python3.10/site-packages/pyrogram/connection/transport/tcp/tcp.py", line 155, in recv
++    self.reader.read(length - len(data)),
++AttributeError: 'NoneType' object has no attribute 'read'
++
++```
