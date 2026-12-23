@@ -732,10 +732,44 @@ async def slider_queries(client, CallbackQuery):
 @app.on_callback_query(filters.regex("ForcePlayNow") & ~BANNED_USERS)
 @languageCB
 async def force_play_now_cb(client, CallbackQuery):
+    from pyrogram.enums import ChatMembersFilter
+    from config import adminlist
+    from AnonyMusic.misc import SUDOERS, db
+    from AnonyMusic.utils.database import get_authuser_names
+    from AnonyMusic.utils.formatters import alpha_to_int
+
     callback_data = CallbackQuery.data.strip()
     callback_request = callback_data.split(None, 1)[1]
     vidid, chat_id = callback_request.split("|")
     chat_id = int(chat_id)
+    user_id = CallbackQuery.from_user.id
+
+    # Strict Permission Check: Sudo / Owner / Auth / Admin with Manage VC
+    is_allowed = user_id in SUDOERS
+    if not is_allowed:
+        try:
+            member = await app.get_chat_member(chat_id, user_id)
+            if member.status.name in ("OWNER",):
+                is_allowed = True
+            elif member.privileges and member.privileges.can_manage_video_chats:
+                is_allowed = True
+        except Exception:
+            pass
+
+    if not is_allowed:
+        try:
+            authusers = await get_authuser_names(chat_id)
+            auth_ids = {await alpha_to_int(u) for u in authusers}
+            if user_id in auth_ids or user_id in (adminlist.get(chat_id) or []):
+                is_allowed = True
+        except Exception:
+            pass
+
+    if not is_allowed:
+        return await CallbackQuery.answer(
+            "» ʏᴏᴜ ᴅᴏɴ'ᴛ ʜᴀᴠᴇ ᴘᴇʀᴍɪssɪᴏɴs ᴛᴏ ᴍᴀɴᴀɢᴇ ᴠɪᴅᴇᴏ ᴄʜᴀᴛs.\n\nᴏɴʟʏ ᴀᴅᴍɪɴs / ᴀᴜᴛʜ / ᴏᴡɴᴇʀ / sᴜᴅᴏ ᴄᴀɴ ᴜsᴇ ᴘʟᴀʏɴᴏᴡ.",
+            show_alert=True,
+        )
 
     try:
         await CallbackQuery.answer("» Playing track immediately...", show_alert=False)
@@ -743,13 +777,11 @@ async def force_play_now_cb(client, CallbackQuery):
     except Exception:
         pass
 
-    user_id = CallbackQuery.from_user.id
     user_name = unidecode(CallbackQuery.from_user.mention)
     mystic = await CallbackQuery.message.reply_text("🔎")
 
     # Remove this exact track from queue so it does NOT repeat after forceplay
     try:
-        from AnonyMusic.misc import db
         if chat_id in db and isinstance(db[chat_id], list):
             db[chat_id] = [
                 item for item in db[chat_id]
