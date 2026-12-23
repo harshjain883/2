@@ -40,11 +40,11 @@ jobs:
           aider --model gemini/gemini-2.5-flash \
                 --yes \
                 --no-git \
-                --message "Fix this crash in the repository with minimal safe changes. Do not touch config or .env files. Error: $ISSUE_TITLE - $ISSUE_BODY" \
+                --message "Fix this crash in the repository with minimal safe changes. Do not touch config.py or .env files. Error: $ISSUE_TITLE - $ISSUE_BODY" \
           || aider --model groq/llama-3.3-70b-versatile \
                    --yes \
                    --no-git \
-                   --message "Fix this crash in the repository with minimal safe changes. Do not touch config or .env files. Error: $ISSUE_TITLE - $ISSUE_BODY"
+                   --message "Fix this crash in the repository with minimal safe changes. Do not touch config.py or .env files. Error: $ISSUE_TITLE - $ISSUE_BODY"
 
       - name: Commit & Push Fix
         run: |
