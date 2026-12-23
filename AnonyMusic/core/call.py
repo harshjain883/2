@@ -295,7 +295,7 @@ class Call(PyTgCalls):
             db[chat_id][0]["speed_path"] = out
             db[chat_id][0]["speed"] = speed
 
-    async def force_stop_stream(self, chat_id: int):
+    async def force_stop_stream(self, chat_id: int, skip_autoplay: bool = False):
         assistant = await group_assistant(self, chat_id)
         try:
             check = db.get(chat_id)
@@ -309,8 +309,8 @@ class Call(PyTgCalls):
         except Exception:
             pass
 
-        # If Autoplay is ON and queue is now empty, play next autoplay track (up to MAX_AUTOPLAY_SKIPS)
-        if await is_autoplay_on(chat_id) and not db.get(chat_id):
+        # If Autoplay is ON and queue is now empty, play next autoplay track (skip when forceplaying a user track)
+        if not skip_autoplay and await is_autoplay_on(chat_id) and not db.get(chat_id):
             skips = self._autoplay_skip_count.get(chat_id, 0) + 1
             self._autoplay_skip_count[chat_id] = skips
             if skips <= MAX_AUTOPLAY_SKIPS:
@@ -323,8 +323,9 @@ class Call(PyTgCalls):
             else:
                 LOGGER(__name__).info(f"[Autoplay] max skips ({MAX_AUTOPLAY_SKIPS}) reached in chat {chat_id}, ending stream")
 
-        self._reset_autoplay_state(chat_id)
-        await autoplay_off(chat_id)
+        if not skip_autoplay:
+            self._reset_autoplay_state(chat_id)
+            await autoplay_off(chat_id)
         await remove_active_video_chat(chat_id)
         await remove_active_chat(chat_id)
         try:
@@ -357,9 +358,9 @@ class Call(PyTgCalls):
     #  AUTOPLAY
     # ─────────────────────────────────────────────────────────────────────────
 
-    async def _autoplay_enqueue_bg(self, chat_id: int, vidid: str):
-        self._mark_played(chat_id, vidid)
-
+    async def _autoplay_enqueue_bg(self, chat_id: int, vidid: str, title: str = ""):
+        self._mark_played(chat_id, vidid, title)
+        
     async def trigger_autoplay(self, client, chat_id: int, seed_vidid: str, last_user: str = "", last_user_id: int = 0):
         LOGGER(__name__).info(f"[Autoplay] trigger for chat {chat_id}, seed {seed_vidid}")
         requested_by    = last_user or app.name
