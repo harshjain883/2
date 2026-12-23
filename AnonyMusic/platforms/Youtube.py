@@ -2,7 +2,6 @@ import asyncio
 import logging
 import os
 import re
-import shutil
 import time
 from typing import Union
 
@@ -18,6 +17,10 @@ API_URL = os.environ.get("SHRUTI_API_URL", "https://api.shrutibots.in").rstrip("
 API_KEY = os.environ.get("SHRUTI_API_KEY", "ShrutiBotsyvlG2yXlQML0nxYUSFou")
 
 DOWNLOAD_DIR = "downloads"
+
+_SEARCH_CACHE: dict[str, tuple[float, dict]] = {}
+_SEARCH_CACHE_TTL = 600  # 10 minutes
+_SEARCH_CACHE_MAX = 250
 
 
 def _env_dir(name: str) -> str:
@@ -259,19 +262,34 @@ class YouTubeAPI:
         return _extract_video_id(link)
 
     async def _search_one(self, query: str) -> dict:
+        cache_key = query.strip().lower()
+        now = time.time()
+        cached = _SEARCH_CACHE.get(cache_key)
+        if cached and (now - cached[0]) < _SEARCH_CACHE_TTL:
+            return cached[1]
+
+        def _store(data: dict) -> dict:
+            if data and data.get("id"):
+                if len(_SEARCH_CACHE) >= _SEARCH_CACHE_MAX:
+                    oldest_key = min(_SEARCH_CACHE, key=lambda k: _SEARCH_CACHE[k][0])
+                    _SEARCH_CACHE.pop(oldest_key, None)
+                _SEARCH_CACHE[cache_key] = (now, data)
+                _SEARCH_CACHE[(self.base + data["id"]).lower()] = (now, data)
+            return data
+
         # 1. Try VideosSearch first
         try:
             results = VideosSearch(query, limit=1)
             res = (await results.next()).get("result") or []
             if res:
                 r = res[0]
-                return {
+                return _store({
                     "title": r["title"],
                     "duration": r.get("duration") or "0:00",
                     "thumb": r["thumbnails"][0]["url"].split("?")[0],
                     "id": r["id"],
                     "link": r.get("link") or (self.base + r["id"]),
-                }
+                })
         except Exception:
             pass
 
@@ -292,13 +310,13 @@ class YouTubeAPI:
                         if thumbs
                         else f"https://i.ytimg.com/vi/{vd['videoId']}/hqdefault.jpg"
                     )
-                    return {
+                    return _store({
                         "title": vd.get("title", "Unknown"),
                         "duration": _seconds_to_min(dur_sec) if dur_sec else "0:00",
                         "thumb": thumb_url,
                         "id": vd["videoId"],
                         "link": self.base + vd["videoId"],
-                    }
+                    })
 
             def _ytm_search():
                 return self.ytmusic.search(query, filter="songs", limit=1) or self.ytmusic.search(
@@ -318,13 +336,13 @@ class YouTubeAPI:
                         if thumbs
                         else f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
                     )
-                    return {
+                    return _store({
                         "title": item.get("title", "Unknown"),
                         "duration": dur_str or "0:00",
                         "thumb": thumb_url,
                         "id": vid,
                         "link": self.base + vid,
-                    }
+                    })
         except Exception:
             pass
 
@@ -573,6 +591,11 @@ class YouTubeAPI:
             "bgm",
             "saril",
             "serial",
+            "1 hour",
+            "1hr",
+            "loop",
+            "live concert",
+            "concert",
         )
 
         formatted = []
