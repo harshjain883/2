@@ -1,0 +1,13 @@
+{
+  "name": "anonymusic-bot",
+  "version": "1.0.0",
+  "description": "Helper for pytgcalls",
+  "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/heroku/heroku-buildpack-nodejs.git"
+  },
+  "dependencies": {
+    "node": "^20.0.0"
+  }
+}
