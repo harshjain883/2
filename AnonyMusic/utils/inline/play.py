@@ -54,12 +54,10 @@ async def track_markup(videoid, user_id, chat_id, channel, fplay):
                 text=autoplay_text,
                 callback_data=f"toggle_autoplay_menu|{videoid}",
             ),
-        ],
-        [
             InlineKeyboardButton(
                 text="✯ ᴄʟᴏsᴇ ✯",
                 callback_data=f"forceclose {videoid}|{user_id}",
-            )
+            ),
         ],
     ]
     return buttons
@@ -99,14 +97,14 @@ def stream_markup_timer(videoid, chat_id, played, dur, autoplay_status=True):
             )
         ],
         [
-            autoplay_slider_btn(chat_id, autoplay_status),
-        ],
-        [
             InlineKeyboardButton(text="▷", callback_data=f"ADMIN Resume|{chat_id}"),
             InlineKeyboardButton(text="II", callback_data=f"ADMIN Pause|{chat_id}"),
             InlineKeyboardButton(text="↻", callback_data=f"ADMIN Replay|{chat_id}"),
             InlineKeyboardButton(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}"),
             InlineKeyboardButton(text="▢", callback_data=f"ADMIN Stop|{chat_id}"),
+        ],
+        [
+            autoplay_slider_btn(chat_id, autoplay_status),
         ],
     ]
     return buttons
@@ -115,14 +113,14 @@ def stream_markup_timer(videoid, chat_id, played, dur, autoplay_status=True):
 def stream_markup(videoid, chat_id, autoplay_status=True):
     buttons = [
         [
-            autoplay_slider_btn(chat_id, autoplay_status),
-        ],
-        [
             InlineKeyboardButton(text="▷", callback_data=f"ADMIN Resume|{chat_id}"),
             InlineKeyboardButton(text="II", callback_data=f"ADMIN Pause|{chat_id}"),
             InlineKeyboardButton(text="↻", callback_data=f"ADMIN Replay|{chat_id}"),
             InlineKeyboardButton(text="‣‣I", callback_data=f"ADMIN Skip|{chat_id}"),
             InlineKeyboardButton(text="▢", callback_data=f"ADMIN Stop|{chat_id}"),
+        ],
+        [
+            autoplay_slider_btn(chat_id, autoplay_status),
         ],
     ]
     return buttons
@@ -213,8 +211,6 @@ def livestream_markup(videoid, user_id, mode, channel, fplay):
                 text="ʟɪᴠᴇ sᴛʀᴇᴀᴍ",
                 callback_data=f"LiveStream {videoid}|{user_id}|{mode}|{channel}|{fplay}",
             ),
-        ],
-        [
             InlineKeyboardButton(
                 text="✯ ᴄʟᴏsᴇ ✯",
                 callback_data=f"forceclose {videoid}|{user_id}",
