@@ -6,13 +6,13 @@ from pyrogram import filters
 load_dotenv()
 
 
-API_ID = int(getenv("API_ID", "35304614"))
-API_HASH = getenv("API_HASH", "5607bebe7e0fe210300e14549ac85b92")
-BOT_TOKEN = getenv("BOT_TOKEN", "7793503005:AAEfpFLBCG5hnwmDO29PtSlMBqgxMDX3fuk")
+API_ID = int(getenv("API_ID", ""))
+API_HASH = getenv("API_HASH", "")
+BOT_TOKEN = getenv("BOT_TOKEN", "")
 
 BOT_NAMES = getenv("BOT_NAMES", "Love383663Bot Miss38939bot").lower()
 BOT_USERNAMES = BOT_NAMES.split()
-MONGO_DB_URI = getenv("MONGO_DB_URI", "mongodb+srv://musicnew:loveverma83@musicnew.edokwq8.mongodb.net/?appName=musicnew")
+MONGO_DB_URI = getenv("MONGO_DB_URI", "")
 
 ADS_MODE = bool(getenv("ADS_MODE", None))
 ASS_AUTO_LEAVE = bool(getenv("ASS_AUTO_LEAVE", None))
@@ -41,7 +41,7 @@ SPOTIFY_CLIENT_SECRET = getenv("SPOTIFY_CLIENT_SECRET", "784a2fbead694c8bb928d49
 TG_AUDIO_FILESIZE_LIMIT = int(getenv("TG_AUDIO_FILESIZE_LIMIT", 157286400))
 TG_VIDEO_FILESIZE_LIMIT = int(getenv("TG_VIDEO_FILESIZE_LIMIT", 1610612736))
 
-STRING1 = getenv("STRING_SESSION", "BQIatKYAD3sHLQ3Y7n3QFOxM9FO9U8Bo5IDn1ECEVIxGFJDRrgsYzpGXVF21bx817JorkmcUaF-5JLBCw0IjSw02qvVIrjoITeDYBYg1sGxR1okyofE8-zgWzbi9be-vb-s8dZZev4rS8X5OUQmNRdL1WV2tpHVZHl7mxSS9qwvbU9dF_Hy8Ie0rH4lf5ntCw1QTwuGdaaN1v4r38Y3g7ufjZ9eRFhHXjjb5K3O8_b9p2KJg7Tz-LB6wFdJsBmkhnCsDc-6nhr83tzwR099sfaUfJbUMLdDbpN6eXMze6NWYKow29jwNRP-pW1gCWQLqPzEyGsp3P7XEXL4Kwfe4yBIvyFigtwAAAAHnf6uZAA")
+STRING1 = getenv("STRING_SESSION", "")
 STRING2 = getenv("STRING_SESSION2", None)
 STRING3 = getenv("STRING_SESSION3", None)
 STRING4 = getenv("STRING_SESSION4", None)
