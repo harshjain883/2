@@ -747,10 +747,27 @@ async def force_play_now_cb(client, CallbackQuery):
     user_name = unidecode(CallbackQuery.from_user.mention)
     mystic = await CallbackQuery.message.reply_text("🔎")
 
+    # Remove this exact track from queue so it does NOT repeat after forceplay
+    try:
+        from AnonyMusic.misc import db
+        if chat_id in db and isinstance(db[chat_id], list):
+            db[chat_id] = [
+                item for item in db[chat_id]
+                if str(item.get("vidid", "")) != str(vidid)
+            ]
+    except Exception:
+        pass
+
     try:
         details, track_id = await YouTube.track(vidid, True)
     except Exception:
         return await mystic.edit_text("» ғᴀɪʟᴇᴅ ᴛᴏ ᴘʀᴏᴄᴇss ǫᴜᴇʀʏ.")
+
+    # Mark track as played so Smart Autoplay skips repeating it
+    try:
+        Anony._mark_played(chat_id, vidid, details.get("title", ""))
+    except Exception:
+        pass
 
     try:
         await stream(
