@@ -41,7 +41,7 @@ async def stream(
     if not result:
         return
     if forceplay:
-        await Anony.force_stop_stream(chat_id)
+        await Anony.force_stop_stream(chat_id, skip_autoplay=True)
     if streamtype == "playlist":
         msg = "Queued Playlist:\n\n"
         count = 0
@@ -216,9 +216,9 @@ async def stream(
             )
             db[chat_id][0]["mystic"] = run
             db[chat_id][0]["markup"] = "stream"
-            # Mark seed track as played so autoplay never repeats it
+            # Mark seed track (with title) as played so autoplay never repeats it
             try:
-                asyncio.create_task(Anony._autoplay_enqueue_bg(chat_id, vidid))
+                asyncio.create_task(Anony._autoplay_enqueue_bg(chat_id, vidid, title))
             except Exception:
                 pass
 
